@@ -4,7 +4,11 @@ The following assumes some familiarity with pravega https://pravega.io
 # Overview
 A schema must be defined in order for you to query from a pravega stream.  This schema is used by the connector to tell presto what the table definition is, and also helps the connector deserialize pravega event data in the stream.
 
-We use the convention pravega scope.stream = presto schema.table (pravega scope maps to a presto schema, pravega scope.stream maps to presto schema.table)
+We use the convention 
+```
+pravega scope.stream = presto schema.table
+```
+So a pravega scope maps to a presto schema, pravega scope.stream maps to presto schema.table.
 
 To manage this, the connector has the abstract idea of a "Schema Registry" (SR) - some store where we can retrieve schemas that are associated with a given pravega stream.
 
@@ -210,41 +214,3 @@ key/id
 value/first
 value/last
 ```
-
-# Code Impl.
-The term 'schema' is overloaded.  Presto schema is a database schema and will contain a collection of tables.
-There is also 'schema' as applied to the data itself.  i.e. what is the definition of the data you are storing.
-
-In the connector we need to know 2 things:
-* what are the available presto schemas, and tables within those schemas
-* what are the fields for those tables (what does the data look like)
-
-This info may come from different places (for example list of schemas + tables may come from local disk, data schema stored elsewhere).  There are 2 APIs for this. SchemaSupplier, and SchemaRegistry.
-
-## SchemaSupplier
-* listSchemas should return available presto schemas
-* listTables should return tables available within the given schema
-
-```
-public interface SchemaSupplier
-{
-    List<String> listSchemas();
-
-    List<PravegaTableHandle> listTables(String schema);
-}
-```
-
-## SchemaRegistry
-* getSchema return schema (field definitions) needed for the given table name.
-* getTable should return the full table definition.  (PravegaStreamDescription is basically simple table metadata  + schema)
-
-```
-public interface SchemaRegistry
-{
-    List<PravegaStreamFieldGroup> getSchema(SchemaTableName schemaTableName);
-
-    PravegaStreamDescription getTable(SchemaTableName schemaTableName);
-}
-```
-
-
